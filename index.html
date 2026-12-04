@@ -1,64 +1,271 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0B0B0F">
-  <title>Litdom Book Framework</title>
+  <title>Litdom 3D Book Framework</title>
+
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
       min-height: 100vh;
-      display: grid;
-      place-items: center;
       background: #0B0B0F;
       color: #FFF8E7;
       font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
     }
 
-    main {
-      width: min(90%, 600px);
+    header {
       text-align: center;
-      padding: 40px 20px;
+      padding: 28px 16px 8px;
     }
 
-    h1 {
+    header h1 {
       color: #D4AF37;
-      font-size: clamp(2rem, 8vw, 3.5rem);
+      letter-spacing: 4px;
+      margin-bottom: 8px;
     }
 
-    p {
+    header p {
       color: #c9c5b9;
-      line-height: 1.7;
+      font-size: 14px;
     }
 
-    .book-stage {
-      margin: 35px auto;
-      width: 180px;
-      height: 240px;
-      display: grid;
-      place-items: center;
-      border: 1px dashed #D4AF37;
-      border-radius: 8px;
+    #book-stage {
+      width: 100%;
+      height: 65vh;
+      min-height: 350px;
+      max-height: 650px;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #book-stage:active { cursor: grabbing; }
+
+    #message {
       color: #D4AF37;
+      font-size: 13px;
+      text-align: center;
+      padding: 12px;
+    }
+
+    footer {
+      color: #888;
+      font-size: 11px;
+      padding: 20px;
     }
   </style>
 </head>
+
 <body>
-  <main>
+  <header>
     <h1>LITDOM</h1>
-    <p>Book Framework</p>
+    <p>Explore the book in 3D</p>
+  </header>
 
-    <div class="book-stage">
-      3D Book Viewer
-    </div>
+  <div id="book-stage"></div>
 
-    <p>Preparing a new reading experience.</p>
-  </main>
+  <div id="message">Drag with your finger to rotate the book.</div>
+
+  <footer>Litdom Book Framework · Prototype 01</footer>
+
+  <script type="module">
+    import * as THREE from
+      "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+    const stage = document.getElementById("book-stage");
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#0B0B0F");
+
+    const camera = new THREE.PerspectiveCamera(
+      38,
+      stage.clientWidth / stage.clientHeight,
+      0.1,
+      100
+    );
+
+    camera.position.set(0, 0, 7);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: false
+    });
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(stage.clientWidth, stage.clientHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    stage.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+
+    const light = new THREE.DirectionalLight(0xffffff, 2.5);
+    light.position.set(3, 5, 6);
+    scene.add(light);
+
+    function makeCover(title, subtitle, back = false) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 1100;
+
+      const ctx = canvas.getContext("2d");
+
+      const gradient = ctx.createLinearGradient(0, 0, 800, 1100);
+      gradient.addColorStop(0, "#242126");
+      gradient.addColorStop(1, "#08080A");
+
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 800, 1100);
+
+      ctx.strokeStyle = "#D4AF37";
+      ctx.lineWidth = 12;
+      ctx.strokeRect(35, 35, 730, 1030);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#D4AF37";
+      ctx.font = "bold 42px Georgia";
+      ctx.fillText("LITDOM", 400, 170);
+
+      ctx.fillStyle = "#FFF8E7";
+      ctx.font = "bold 78px Georgia";
+
+      const words = title.split(" ");
+      let line = "";
+      let y = 490;
+
+      for (const word of words) {
+        const test = line ? line + " " + word : word;
+
+        if (ctx.measureText(test).width > 650) {
+          ctx.fillText(line, 400, y);
+          line = word;
+          y += 100;
+        } else {
+          line = test;
+        }
+      }
+
+      if (line) ctx.fillText(line, 400, y);
+
+      ctx.fillStyle = "#D4AF37";
+      ctx.font = "32px Georgia";
+      ctx.fillText(subtitle, 400, 850);
+
+      if (back) {
+        ctx.fillStyle = "#FFF8E7";
+        ctx.font = "25px Arial";
+        ctx.fillText("A Litdom publishing experience", 400, 950);
+      }
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    }
+
+    function makeSpine() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 300;
+      canvas.height = 1100;
+
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#17120A";
+      ctx.fillRect(0, 0, 300, 1100);
+
+      ctx.strokeStyle = "#D4AF37";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(15, 15, 270, 1070);
+
+      ctx.save();
+      ctx.translate(150, 550);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = "#D4AF37";
+      ctx.font = "bold 52px Georgia";
+      ctx.textAlign = "center";
+      ctx.fillText("LITDOM · SAMPLE BOOK", 0, 15);
+      ctx.restore();
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    }
+
+    const front = makeCover("The Art of Discovery", "A SAMPLE BOOK");
+    const back = makeCover("About This Book", "LITDOM", true);
+    const spine = makeSpine();
+
+    const materials = [
+      new THREE.MeshStandardMaterial({ color: "#17120A" }),
+      new THREE.MeshStandardMaterial({ color: "#17120A" }),
+      new THREE.MeshStandardMaterial({ color: "#E7DCC5" }),
+      new THREE.MeshStandardMaterial({ color: "#E7DCC5" }),
+      new THREE.MeshStandardMaterial({ map: front }),
+      new THREE.MeshStandardMaterial({ map: back })
+    ];
+
+    const geometry = new THREE.BoxGeometry(2.5, 3.5, 0.48);
+    materials[0] = new THREE.MeshStandardMaterial({ map: spine });
+
+    const book = new THREE.Mesh(geometry, materials);
+    const bookGroup = new THREE.Group();
+    bookGroup.add(book);
+    scene.add(bookGroup);
+
+    bookGroup.rotation.y = -0.45;
+    bookGroup.rotation.x = -0.08;
+
+    let dragging = false;
+    let previousX = 0;
+    let previousY = 0;
+
+    stage.addEventListener("pointerdown", (event) => {
+      dragging = true;
+      previousX = event.clientX;
+      previousY = event.clientY;
+      stage.setPointerCapture(event.pointerId);
+    });
+
+    stage.addEventListener("pointermove", (event) => {
+      if (!dragging) return;
+
+      const deltaX = event.clientX - previousX;
+      const deltaY = event.clientY - previousY;
+
+      bookGroup.rotation.y += deltaX * 0.009;
+      bookGroup.rotation.x += deltaY * 0.009;
+
+      previousX = event.clientX;
+      previousY = event.clientY;
+    });
+
+    function stopDragging() {
+      dragging = false;
+    }
+
+    stage.addEventListener("pointerup", stopDragging);
+    stage.addEventListener("pointercancel", stopDragging);
+
+    function resize() {
+      const width = stage.clientWidth;
+      const height = stage.clientHeight;
+
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+    }
+
+    window.addEventListener("resize", resize);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
 </body>
 </html>
