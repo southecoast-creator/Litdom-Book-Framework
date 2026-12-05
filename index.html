@@ -1,271 +1,1220 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0B0B0F">
-  <title>Litdom 3D Book Framework</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0B0B0F">
+<title>Litdom Interactive Book</title>
 
-  <style>
-    * { box-sizing: border-box; }
+<style>
+* { box-sizing: border-box; }
 
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: #0B0B0F;
-      color: #FFF8E7;
-      font-family: Arial, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
+html, body {
+  margin: 0;
+  width: 100%;
+  min-height: 100%;
+}
 
-    header {
-      text-align: center;
-      padding: 28px 16px 8px;
-    }
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #0B0B0F;
+  color: #FFF8E7;
+  font-family: Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+}
 
-    header h1 {
-      color: #D4AF37;
-      letter-spacing: 4px;
-      margin-bottom: 8px;
-    }
+header {
+  text-align: center;
+  padding: 20px 12px 4px;
+}
 
-    header p {
-      color: #c9c5b9;
-      font-size: 14px;
-    }
+header h1 {
+  color: #D4AF37;
+  letter-spacing: 4px;
+  margin: 0 0 8px;
+}
 
-    #book-stage {
-      width: 100%;
-      height: 65vh;
-      min-height: 350px;
-      max-height: 650px;
-      touch-action: none;
-      cursor: grab;
-    }
+header p {
+  color: #c9c5b9;
+  font-size: 13px;
+  margin: 0;
+}
 
-    #book-stage:active { cursor: grabbing; }
+#book-stage {
+  width: 100%;
+  height: 68vh;
+  height: 68dvh;
+  min-height: 300px;
+  max-height: 700px;
+  touch-action: none;
+  cursor: grab;
+}
 
-    #message {
-      color: #D4AF37;
-      font-size: 13px;
-      text-align: center;
-      padding: 12px;
-    }
+#book-stage:active { cursor: grabbing; }
+#book-stage canvas { display: block; }
 
-    footer {
-      color: #888;
-      font-size: 11px;
-      padding: 20px;
-    }
-  </style>
+#message {
+  color: #D4AF37;
+  font-size: 13px;
+  text-align: center;
+  padding: 10px;
+}
+
+footer {
+  color: #888;
+  font-size: 11px;
+  padding: 12px;
+}
+
+/* READING MODE */
+
+#reader-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: radial-gradient(
+    ellipse at center,
+    #222027 0%,
+    #0B0B0F 75%
+  );
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 6px;
+  opacity: 0;
+  transition: opacity .3s ease;
+  touch-action: pan-y;
+  overflow: hidden;
+}
+
+#reader-overlay.active {
+  display: flex;
+  opacity: 1;
+}
+
+.reader-heading {
+  color: #D4AF37;
+  font-size: 12px;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+/* HARDCOVER FRAME */
+
+#book-frame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 9px 12px;
+  border-radius: 5px;
+  background: linear-gradient(
+    90deg,
+    #100D09,
+    #302516 48%,
+    #100D09
+  );
+  border: 2px solid #725B24;
+  box-shadow:
+    0 16px 38px rgba(0,0,0,.75),
+    0 0 0 2px rgba(212,175,55,.12),
+    inset 0 0 12px rgba(0,0,0,.8);
+}
+
+.cover-board {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    #302719,
+    #17120D 55%,
+    #0B0907
+  );
+  border: 1px solid #8C7625;
+  box-shadow:
+    inset 0 0 8px rgba(0,0,0,.8),
+    0 2px 5px rgba(0,0,0,.5);
+}
+
+.cover-board.left {
+  left: 0;
+  border-radius: 3px 0 0 3px;
+}
+
+.cover-board.right {
+  right: 0;
+  border-radius: 0 3px 3px 0;
+}
+
+/* PAGE FLIP HOST */
+
+#flipbook-host {
+  position: relative;
+  z-index: 2;
+  margin: 0 auto;
+  overflow: visible;
+  flex-shrink: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#flipbook {
+  position: relative;
+  margin: 0 auto;
+  overflow: visible;
+  box-shadow: 0 4px 12px rgba(0,0,0,.35);
+  touch-action: none;
+}
+
+/* CENTRE BINDING */
+
+.spine-ridge {
+  position: absolute;
+  z-index: 5;
+  top: 9px;
+  bottom: 9px;
+  left: 50%;
+  width: 4px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(0,0,0,.25),
+    rgba(212,175,55,.08),
+    rgba(0,0,0,.25)
+  );
+  box-shadow: 0 0 3px rgba(0,0,0,.3);
+  opacity: .5;
+}
+
+/* PAGES */
+
+.page {
+  background: #FFF8E7;
+  color: #25211A;
+  overflow: hidden;
+}
+
+.page-inner {
+  width: 100%;
+  height: 100%;
+  padding: 6%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: linear-gradient(
+    90deg,
+    rgba(0,0,0,.045),
+    transparent 12%,
+    transparent 88%,
+    rgba(0,0,0,.045)
+  );
+}
+
+.page-inner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.page-inner h2 {
+  color: #8C7625;
+  font-family: Georgia, serif;
+  font-size: clamp(13px, 4vw, 20px);
+}
+
+.page-inner p {
+  font-family: Georgia, serif;
+  font-size: clamp(10px, 2.8vw, 14px);
+  line-height: 1.6;
+  color: #4B4438;
+}
+
+.page-number {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 10px;
+  color: #8C7625;
+}
+
+.reader-hint {
+  color: #D4AF37;
+  font-size: 11px;
+  text-align: center;
+  margin-top: 12px;
+  flex-shrink: 0;
+}
+
+#close-reader {
+  margin-top: 12px;
+  padding: 9px 20px;
+  color: #D4AF37;
+  background: rgba(0,0,0,.25);
+  border: 1px solid #D4AF37;
+  border-radius: 24px;
+  font-size: 12px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+#close-reader:active {
+  background: rgba(212,175,55,.15);
+}
+
+@media (max-height: 500px) {
+  .reader-heading { margin-bottom: 5px; }
+  .reader-hint { margin-top: 5px; }
+  #close-reader { margin-top: 5px; }
+}
+</style>
 </head>
 
 <body>
-  <header>
-    <h1>LITDOM</h1>
-    <p>Explore the book in 3D</p>
-  </header>
 
-  <div id="book-stage"></div>
+<header>
+  <h1>LITDOM</h1>
+  <p>Explore the book in 3D</p>
+</header>
 
-  <div id="message">Drag with your finger to rotate the book.</div>
+<div id="book-stage"></div>
+<div id="message">Loading book...</div>
 
-  <footer>Litdom Book Framework · Prototype 01</footer>
+<footer>Litdom Book Framework</footer>
 
-  <script type="module">
-    import * as THREE from
-      "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+<div id="reader-overlay">
+  <div class="reader-heading">LITDOM · READING MODE</div>
 
-    const stage = document.getElementById("book-stage");
+  <div id="book-frame">
+    <div class="cover-board left"></div>
+    <div class="cover-board right"></div>
+    <div id="flipbook-host"></div>
+    <div class="spine-ridge"></div>
+  </div>
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#0B0B0F");
+  <div class="reader-hint">
+    Swipe left or right to turn pages
+  </div>
 
-    const camera = new THREE.PerspectiveCamera(
-      38,
-      stage.clientWidth / stage.clientHeight,
-      0.1,
-      100
+  <button id="close-reader" type="button">
+    Close book
+  </button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
+
+<script type="module">
+import * as THREE from
+"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+/* =========================================
+   LITDOM REUSABLE BOOK LIBRARY
+
+   Each book gets one entry here.
+
+   The URL selects the book:
+   ?book=demo
+   ?book=demo-two
+
+   Image paths are relative to this website.
+========================================= */
+
+const BOOK_LIBRARY = {
+
+  "demo": {
+    title: "The Art of Discovery",
+    subtitle: "A SAMPLE BOOK",
+
+    dimensions: {
+      width: 2.5,
+      height: 3.5,
+      thickness: 0.48
+    },
+
+    images: {
+      front: "",
+      spine: "",
+      back: "",
+      pages: ["", "", "", "", "", ""]
+    }
+  },
+
+  "demo-two": {
+    title: "The Business of Ideas",
+    subtitle: "SECOND TEST BOOK",
+
+    dimensions: {
+      width: 2.8,
+      height: 3.8,
+      thickness: 0.65
+    },
+
+    images: {
+      front: "",
+      spine: "",
+      back: "",
+      pages: ["", "", "", "", "", ""]
+    }
+  }
+
+};
+
+/* =========================================
+   SELECT THE BOOK FROM THE URL
+========================================= */
+
+const params = new URLSearchParams(
+  window.location.search
+);
+
+const requestedBookId = params.get("book") || "demo";
+
+const BOOK_CONFIG = BOOK_LIBRARY[requestedBookId];
+
+const message = document.getElementById("message");
+
+if (!BOOK_CONFIG) {
+  message.textContent =
+    "This book ID does not exist in the Litdom library.";
+
+  throw new Error(
+    "Unknown Litdom book ID: " + requestedBookId
+  );
+}
+
+document.title = BOOK_CONFIG.title + " | Litdom";
+
+/* Resolve image paths relative to this website. */
+
+function resolveImage(path) {
+  if (!path || typeof path !== "string") return "";
+
+  return new URL(path, document.baseURI).href;
+}
+
+const BOOK_IMAGES = {
+  front: resolveImage(BOOK_CONFIG.images.front),
+  spine: resolveImage(BOOK_CONFIG.images.spine),
+  back: resolveImage(BOOK_CONFIG.images.back),
+
+  pages: Array.from(
+    { length: 6 },
+    (_, index) => resolveImage(
+      BOOK_CONFIG.images.pages[index] || ""
+    )
+  )
+};
+
+/* =========================================
+   CLOSED 3D BOOK
+========================================= */
+
+const stage = document.getElementById("book-stage");
+const overlay = document.getElementById("reader-overlay");
+const flipbookHost = document.getElementById("flipbook-host");
+const bookFrame = document.getElementById("book-frame");
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#0B0B0F");
+
+const camera = new THREE.PerspectiveCamera(
+  38,
+  stage.clientWidth / stage.clientHeight,
+  0.1,
+  100
+);
+
+camera.position.set(0, 0, 7);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  alpha: false
+});
+
+renderer.setPixelRatio(
+  Math.min(window.devicePixelRatio, 2)
+);
+
+renderer.setSize(
+  stage.clientWidth,
+  stage.clientHeight
+);
+
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+
+const light = new THREE.DirectionalLight(0xffffff, 2.5);
+light.position.set(3, 5, 6);
+scene.add(light);
+
+/* =========================================
+   FALLBACK COVER ARTWORK
+
+   Used if an image slot is empty or
+   an image cannot be loaded.
+========================================= */
+
+function makeCover(title, subtitle, back = false) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 800;
+  canvas.height = 1100;
+
+  const ctx = canvas.getContext("2d");
+
+  const gradient = ctx.createLinearGradient(
+    0, 0, 800, 1100
+  );
+
+  gradient.addColorStop(0, "#242126");
+  gradient.addColorStop(1, "#08080A");
+
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 800, 1100);
+
+  ctx.strokeStyle = "#D4AF37";
+  ctx.lineWidth = 12;
+  ctx.strokeRect(35, 35, 730, 1030);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#D4AF37";
+  ctx.font = "bold 42px Georgia";
+  ctx.fillText("LITDOM", 400, 170);
+
+  ctx.fillStyle = "#FFF8E7";
+  ctx.font = "bold 78px Georgia";
+
+  const words = title.split(" ");
+  let line = "";
+  let y = 490;
+
+  for (const word of words) {
+    const test = line ? line + " " + word : word;
+
+    if (ctx.measureText(test).width > 650) {
+      ctx.fillText(line, 400, y);
+      line = word;
+      y += 100;
+    } else {
+      line = test;
+    }
+  }
+
+  if (line) ctx.fillText(line, 400, y);
+
+  ctx.fillStyle = "#D4AF37";
+  ctx.font = "32px Georgia";
+  ctx.fillText(subtitle, 400, 850);
+
+  if (back) {
+    ctx.fillStyle = "#FFF8E7";
+    ctx.font = "25px Arial";
+    ctx.fillText(
+      "A Litdom publishing experience",
+      400,
+      950
     );
+  }
 
-    camera.position.set(0, 0, 7);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: false
-    });
+  return texture;
+}
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(stage.clientWidth, stage.clientHeight);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    stage.appendChild(renderer.domElement);
+function makeSpine() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 300;
+  canvas.height = 1100;
 
-    scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+  const ctx = canvas.getContext("2d");
 
-    const light = new THREE.DirectionalLight(0xffffff, 2.5);
-    light.position.set(3, 5, 6);
-    scene.add(light);
+  ctx.fillStyle = "#17120A";
+  ctx.fillRect(0, 0, 300, 1100);
 
-    function makeCover(title, subtitle, back = false) {
-      const canvas = document.createElement("canvas");
-      canvas.width = 800;
-      canvas.height = 1100;
+  ctx.strokeStyle = "#D4AF37";
+  ctx.lineWidth = 10;
+  ctx.strokeRect(15, 15, 270, 1070);
 
-      const ctx = canvas.getContext("2d");
+  ctx.save();
+  ctx.translate(150, 550);
+  ctx.rotate(-Math.PI / 2);
 
-      const gradient = ctx.createLinearGradient(0, 0, 800, 1100);
-      gradient.addColorStop(0, "#242126");
-      gradient.addColorStop(1, "#08080A");
+  ctx.fillStyle = "#D4AF37";
+  ctx.font = "bold 52px Georgia";
+  ctx.textAlign = "center";
 
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, 800, 1100);
+  ctx.fillText(
+    BOOK_CONFIG.title,
+    0,
+    15
+  );
 
-      ctx.strokeStyle = "#D4AF37";
-      ctx.lineWidth = 12;
-      ctx.strokeRect(35, 35, 730, 1030);
+  ctx.restore();
 
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#D4AF37";
-      ctx.font = "bold 42px Georgia";
-      ctx.fillText("LITDOM", 400, 170);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
 
-      ctx.fillStyle = "#FFF8E7";
-      ctx.font = "bold 78px Georgia";
+  return texture;
+}
 
-      const words = title.split(" ");
-      let line = "";
-      let y = 490;
+/* =========================================
+   COVER TEXTURE LOADING
 
-      for (const word of words) {
-        const test = line ? line + " " + word : word;
+   Start with fallback artwork.
+   Replace it with the real image when
+   the image finishes loading.
+========================================= */
 
-        if (ctx.measureText(test).width > 650) {
-          ctx.fillText(line, 400, y);
-          line = word;
-          y += 100;
-        } else {
-          line = test;
-        }
+const frontMaterial = new THREE.MeshStandardMaterial({
+  map: makeCover(
+    BOOK_CONFIG.title,
+    BOOK_CONFIG.subtitle
+  )
+});
+
+const backMaterial = new THREE.MeshStandardMaterial({
+  map: makeCover(
+    "About This Book",
+    "LITDOM",
+    true
+  )
+});
+
+const spineMaterial = new THREE.MeshStandardMaterial({
+  map: makeSpine()
+});
+
+const textureLoader = new THREE.TextureLoader();
+
+function loadCoverImage(url, material) {
+  if (!url) return;
+
+  textureLoader.load(
+    url,
+
+    texture => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+
+      if (material.map) {
+        material.map.dispose();
       }
 
-      if (line) ctx.fillText(line, 400, y);
+      material.map = texture;
+      material.needsUpdate = true;
+    },
 
-      ctx.fillStyle = "#D4AF37";
-      ctx.font = "32px Georgia";
-      ctx.fillText(subtitle, 400, 850);
+    undefined,
 
-      if (back) {
-        ctx.fillStyle = "#FFF8E7";
-        ctx.font = "25px Arial";
-        ctx.fillText("A Litdom publishing experience", 400, 950);
+    error => {
+      console.warn(
+        "Could not load cover image:",
+        url,
+        error
+      );
+    }
+  );
+}
+
+loadCoverImage(BOOK_IMAGES.front, frontMaterial);
+loadCoverImage(BOOK_IMAGES.spine, spineMaterial);
+loadCoverImage(BOOK_IMAGES.back, backMaterial);
+
+/* =========================================
+   HARDCOVER MATERIALS AND GEOMETRY
+========================================= */
+
+const materials = [
+  spineMaterial,
+  new THREE.MeshStandardMaterial({ color: "#E7DCC5" }),
+  new THREE.MeshStandardMaterial({ color: "#E7DCC5" }),
+  new THREE.MeshStandardMaterial({ color: "#E7DCC5" }),
+  frontMaterial,
+  backMaterial
+];
+
+const d = BOOK_CONFIG.dimensions;
+
+const geometry = new THREE.BoxGeometry(
+  d.width,
+  d.height,
+  d.thickness
+);
+
+const book = new THREE.Mesh(geometry, materials);
+const bookGroup = new THREE.Group();
+
+bookGroup.add(book);
+scene.add(bookGroup);
+
+bookGroup.rotation.y = -0.45;
+bookGroup.rotation.x = -0.08;
+
+/* =========================================
+   READER STATE
+========================================= */
+
+let pageFlip = null;
+let flipbookElement = null;
+let readerState = "closed";
+let flipLocked = false;
+
+let gestureStartX = 0;
+let gestureStartY = 0;
+let activePointerId = null;
+
+/* RESET GESTURE TRACKING */
+
+function resetGestureTracking() {
+  const previousPointerId = activePointerId;
+
+  activePointerId = null;
+  gestureStartX = 0;
+  gestureStartY = 0;
+
+  if (
+    previousPointerId !== null &&
+    flipbookHost.hasPointerCapture(previousPointerId)
+  ) {
+    try {
+      flipbookHost.releasePointerCapture(previousPointerId);
+    } catch (_) {}
+  }
+}
+
+/* =========================================
+   PAGE CREATION
+========================================= */
+
+function createPage(index) {
+  const page = document.createElement("div");
+  page.className = "page";
+
+  const inner = document.createElement("div");
+  inner.className = "page-inner";
+
+  const imageURL = BOOK_IMAGES.pages[index];
+
+  if (imageURL) {
+    const image = document.createElement("img");
+
+    image.src = imageURL;
+
+    image.alt =
+      BOOK_CONFIG.title +
+      " interior page " +
+      (index + 1);
+
+    image.loading = "lazy";
+
+    inner.appendChild(image);
+
+  } else {
+    const heading = document.createElement("h2");
+    heading.textContent = BOOK_CONFIG.title;
+
+    const paragraph = document.createElement("p");
+
+    paragraph.textContent =
+      "Sample interior page " +
+      (index + 1) +
+      ". Your actual book page artwork will appear here.";
+
+    const number = document.createElement("div");
+    number.className = "page-number";
+    number.textContent = String(index + 1);
+
+    inner.appendChild(heading);
+    inner.appendChild(paragraph);
+    inner.appendChild(number);
+  }
+
+  page.appendChild(inner);
+
+  return page;
+}
+
+/* =========================================
+   RESPONSIVE TWO-PAGE SIZING
+========================================= */
+
+function calculateReaderSize() {
+  const availableWidth = Math.min(
+    window.innerWidth - 24,
+    1040
+  );
+
+  const availableHeight = Math.max(
+    180,
+    window.innerHeight - 175
+  );
+
+  let pageWidth = (availableWidth - 28) / 2;
+  let pageHeight = pageWidth * 1.4;
+
+  if (pageHeight > availableHeight) {
+    pageHeight = availableHeight;
+    pageWidth = pageHeight / 1.4;
+  }
+
+  pageWidth = Math.floor(pageWidth);
+  pageHeight = Math.floor(pageHeight);
+
+  return {
+    pageWidth,
+    pageHeight,
+    spreadWidth: pageWidth * 2
+  };
+}
+
+/* =========================================
+   CREATE READER
+========================================= */
+
+function initialiseReader() {
+  resetGestureTracking();
+  flipLocked = true;
+
+  if (!window.St || !window.St.PageFlip) {
+    throw new Error("Page-flip library did not load.");
+  }
+
+  flipbookHost.innerHTML = "";
+
+  flipbookElement = document.createElement("div");
+  flipbookElement.id = "flipbook";
+
+  flipbookHost.appendChild(flipbookElement);
+
+  const size = calculateReaderSize();
+
+  flipbookHost.style.width = size.spreadWidth + "px";
+  flipbookHost.style.height = size.pageHeight + "px";
+
+  flipbookElement.style.width = size.spreadWidth + "px";
+  flipbookElement.style.height = size.pageHeight + "px";
+
+  bookFrame.style.width =
+    (size.spreadWidth + 24) + "px";
+
+  bookFrame.style.height =
+    (size.pageHeight + 18) + "px";
+
+  const pages = [];
+
+  for (let i = 0; i < 6; i++) {
+    const page = createPage(i);
+
+    flipbookElement.appendChild(page);
+    pages.push(page);
+  }
+
+  pageFlip = new window.St.PageFlip(
+    flipbookElement,
+    {
+      width: size.pageWidth,
+      height: size.pageHeight,
+
+      size: "fixed",
+
+      minWidth: size.pageWidth,
+      maxWidth: size.pageWidth,
+
+      minHeight: size.pageHeight,
+      maxHeight: size.pageHeight,
+
+      drawShadow: true,
+
+      /* Realistic, slower page turning. */
+      flippingTime: 1300,
+
+      usePortrait: false,
+      startPage: 0,
+
+      autoSize: false,
+      maxShadowOpacity: 0.55,
+
+      showCover: false,
+
+      /* Our gesture controller handles swipes. */
+      useMouseEvents: false,
+      mobileScrollSupport: false
+    }
+  );
+
+  pageFlip.on("changeState", event => {
+    if (event.data === "flipping") {
+      flipLocked = true;
+    }
+
+    if (event.data === "read") {
+      flipLocked = false;
+    }
+  });
+
+  pageFlip.loadFromHTML(pages);
+
+  flipLocked = false;
+}
+
+/* =========================================
+   CLEAN UP READER
+========================================= */
+
+function destroyReader() {
+  resetGestureTracking();
+  flipLocked = true;
+
+  if (pageFlip) {
+    pageFlip.destroy();
+    pageFlip = null;
+  }
+
+  flipbookHost.innerHTML = "";
+  flipbookElement = null;
+
+  flipLocked = false;
+}
+
+/* =========================================
+   OPEN BOOK
+========================================= */
+
+function openBook() {
+  if (readerState !== "closed") return;
+
+  readerState = "opening";
+  overlay.style.display = "flex";
+
+  requestAnimationFrame(() => {
+    overlay.classList.add("active");
+
+    try {
+      initialiseReader();
+
+      stage.style.visibility = "hidden";
+      message.textContent = "Reading mode";
+
+      readerState = "open";
+
+    } catch (error) {
+      console.error("Reader opening failed:", error);
+
+      destroyReader();
+      overlay.classList.remove("active");
+
+      setTimeout(() => {
+        overlay.style.display = "none";
+        stage.style.visibility = "visible";
+
+        message.textContent =
+          "The reader could not load. Please check your connection.";
+
+        readerState = "closed";
+      }, 320);
+    }
+  });
+}
+
+/* =========================================
+   CLOSE BOOK
+========================================= */
+
+function closeBook() {
+  if (readerState !== "open") return;
+
+  readerState = "closing";
+
+  destroyReader();
+  overlay.classList.remove("active");
+
+  setTimeout(() => {
+    overlay.style.display = "none";
+    stage.style.visibility = "visible";
+
+    message.textContent =
+      "Drag to rotate. Double-tap to open.";
+
+    readerState = "closed";
+  }, 320);
+}
+
+document
+  .getElementById("close-reader")
+  .addEventListener("click", closeBook);
+
+/* =========================================
+   EXPLICIT SWIPE CONTROLLER
+========================================= */
+
+const SWIPE_DISTANCE = 28;
+const HORIZONTAL_DOMINANCE = 1.2;
+
+function handleBookSwipe(deltaX, deltaY) {
+  if (
+    readerState !== "open" ||
+    !pageFlip ||
+    flipLocked
+  ) {
+    return;
+  }
+
+  if (
+    Math.abs(deltaX) <
+    Math.abs(deltaY) * HORIZONTAL_DOMINANCE
+  ) {
+    return;
+  }
+
+  if (Math.abs(deltaX) < SWIPE_DISTANCE) {
+    return;
+  }
+
+  const currentPage = pageFlip.getCurrentPageIndex();
+  const totalPages = pageFlip.getPageCount();
+
+  /*
+    FINGER RIGHT -> LEFT = NEXT
+
+    FINGER LEFT -> RIGHT = PREVIOUS
+  */
+
+  if (deltaX < 0) {
+    if (currentPage >= totalPages - 2) return;
+
+    try {
+      pageFlip.flipNext("top");
+    } catch (error) {
+      console.error("Next page turn failed:", error);
+      flipLocked = false;
+    }
+
+  } else {
+    if (currentPage <= 0) return;
+
+    try {
+      pageFlip.flipPrev("top");
+    } catch (error) {
+      console.error("Previous page turn failed:", error);
+      flipLocked = false;
+    }
+  }
+}
+
+/* =========================================
+   POINTER TRACKING
+========================================= */
+
+flipbookHost.addEventListener(
+  "pointerdown",
+  event => {
+    if (
+      readerState !== "open" ||
+      flipLocked ||
+      !event.isPrimary ||
+      activePointerId !== null
+    ) {
+      return;
+    }
+
+    activePointerId = event.pointerId;
+
+    gestureStartX = event.clientX;
+    gestureStartY = event.clientY;
+
+    try {
+      flipbookHost.setPointerCapture(event.pointerId);
+    } catch (_) {}
+  }
+);
+
+flipbookHost.addEventListener(
+  "pointerup",
+  event => {
+    if (event.pointerId !== activePointerId) return;
+
+    const deltaX = event.clientX - gestureStartX;
+    const deltaY = event.clientY - gestureStartY;
+
+    activePointerId = null;
+    gestureStartX = 0;
+    gestureStartY = 0;
+
+    handleBookSwipe(deltaX, deltaY);
+  }
+);
+
+function cancelGesture(event) {
+  if (
+    activePointerId !== null &&
+    event.pointerId === activePointerId
+  ) {
+    activePointerId = null;
+    gestureStartX = 0;
+    gestureStartY = 0;
+  }
+}
+
+flipbookHost.addEventListener(
+  "pointercancel",
+  cancelGesture
+);
+
+flipbookHost.addEventListener(
+  "lostpointercapture",
+  cancelGesture
+);
+
+/* =========================================
+   DOUBLE-TAP DETECTION
+========================================= */
+
+function createTapDetector(element, callback) {
+  let lastTap = 0;
+
+  let startX = 0;
+  let startY = 0;
+  let startTime = 0;
+
+  element.addEventListener(
+    "pointerdown",
+    event => {
+      startX = event.clientX;
+      startY = event.clientY;
+      startTime = Date.now();
+    },
+    true
+  );
+
+  element.addEventListener(
+    "pointerup",
+    event => {
+      if (
+        event.target.closest &&
+        event.target.closest("#close-reader")
+      ) {
+        return;
       }
 
-      const texture = new THREE.CanvasTexture(canvas);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      return texture;
-    }
+      const moved = Math.hypot(
+        event.clientX - startX,
+        event.clientY - startY
+      );
 
-    function makeSpine() {
-      const canvas = document.createElement("canvas");
-      canvas.width = 300;
-      canvas.height = 1100;
+      const duration = Date.now() - startTime;
 
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#17120A";
-      ctx.fillRect(0, 0, 300, 1100);
+      if (moved > 12 || duration > 300) return;
 
-      ctx.strokeStyle = "#D4AF37";
-      ctx.lineWidth = 10;
-      ctx.strokeRect(15, 15, 270, 1070);
+      const now = Date.now();
 
-      ctx.save();
-      ctx.translate(150, 550);
-      ctx.rotate(-Math.PI / 2);
-      ctx.fillStyle = "#D4AF37";
-      ctx.font = "bold 52px Georgia";
-      ctx.textAlign = "center";
-      ctx.fillText("LITDOM · SAMPLE BOOK", 0, 15);
-      ctx.restore();
+      if (now - lastTap < 380) {
+        lastTap = 0;
+        callback();
+      } else {
+        lastTap = now;
+      }
+    },
+    true
+  );
+}
 
-      const texture = new THREE.CanvasTexture(canvas);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      return texture;
-    }
+createTapDetector(stage, openBook);
+createTapDetector(overlay, closeBook);
 
-    const front = makeCover("The Art of Discovery", "A SAMPLE BOOK");
-    const back = makeCover("About This Book", "LITDOM", true);
-    const spine = makeSpine();
+/* =========================================
+   CLOSED BOOK ROTATION
+========================================= */
 
-    const materials = [
-      new THREE.MeshStandardMaterial({ color: "#17120A" }),
-      new THREE.MeshStandardMaterial({ color: "#17120A" }),
-      new THREE.MeshStandardMaterial({ color: "#E7DCC5" }),
-      new THREE.MeshStandardMaterial({ color: "#E7DCC5" }),
-      new THREE.MeshStandardMaterial({ map: front }),
-      new THREE.MeshStandardMaterial({ map: back })
-    ];
+let dragging = false;
+let previousX = 0;
+let previousY = 0;
 
-    const geometry = new THREE.BoxGeometry(2.5, 3.5, 0.48);
-    materials[0] = new THREE.MeshStandardMaterial({ map: spine });
+stage.addEventListener("pointerdown", event => {
+  if (readerState !== "closed") return;
 
-    const book = new THREE.Mesh(geometry, materials);
-    const bookGroup = new THREE.Group();
-    bookGroup.add(book);
-    scene.add(bookGroup);
+  dragging = true;
 
-    bookGroup.rotation.y = -0.45;
-    bookGroup.rotation.x = -0.08;
+  previousX = event.clientX;
+  previousY = event.clientY;
 
-    let dragging = false;
-    let previousX = 0;
-    let previousY = 0;
+  stage.setPointerCapture(event.pointerId);
+});
 
-    stage.addEventListener("pointerdown", (event) => {
-      dragging = true;
-      previousX = event.clientX;
-      previousY = event.clientY;
-      stage.setPointerCapture(event.pointerId);
-    });
+stage.addEventListener("pointermove", event => {
+  if (!dragging || readerState !== "closed") return;
 
-    stage.addEventListener("pointermove", (event) => {
-      if (!dragging) return;
+  const deltaX = event.clientX - previousX;
+  const deltaY = event.clientY - previousY;
 
-      const deltaX = event.clientX - previousX;
-      const deltaY = event.clientY - previousY;
+  bookGroup.rotation.y += deltaX * 0.009;
+  bookGroup.rotation.x += deltaY * 0.009;
 
-      bookGroup.rotation.y += deltaX * 0.009;
-      bookGroup.rotation.x += deltaY * 0.009;
+  previousX = event.clientX;
+  previousY = event.clientY;
+});
 
-      previousX = event.clientX;
-      previousY = event.clientY;
-    });
+function stopDragging() {
+  dragging = false;
+}
 
-    function stopDragging() {
-      dragging = false;
-    }
+stage.addEventListener("pointerup", stopDragging);
+stage.addEventListener("pointercancel", stopDragging);
+stage.addEventListener("lostpointercapture", stopDragging);
 
-    stage.addEventListener("pointerup", stopDragging);
-    stage.addEventListener("pointercancel", stopDragging);
+/* =========================================
+   RESPONSIVE 3D VIEW
+========================================= */
 
-    function resize() {
-      const width = stage.clientWidth;
-      const height = stage.clientHeight;
+function resize() {
+  const width = stage.clientWidth;
+  const height = stage.clientHeight;
 
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
-      renderer.setSize(width, height);
-    }
+  if (!width || !height) return;
 
-    window.addEventListener("resize", resize);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
 
-    function animate() {
-      requestAnimationFrame(animate);
-      renderer.render(scene, camera);
-    }
+  renderer.setSize(width, height);
+}
 
-    animate();
-  </script>
+window.addEventListener("resize", resize);
+
+/* =========================================
+   RENDER LOOP
+========================================= */
+
+function animate() {
+  requestAnimationFrame(animate);
+  renderer.render(scene, camera);
+}
+
+animate();
+
+message.textContent =
+  "Drag to rotate. Double-tap to open.";
+
+console.log(
+  "Litdom framework loaded:",
+  requestedBookId,
+  BOOK_CONFIG.title
+);
+
+</script>
 </body>
 </html>
